@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郭兆轩 · 产品与数据分析</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5ef;color:#152d34;font:16px/1.65 system-ui,sans-serif}main{max-width:960px;margin:auto;padding:5vw 4vw}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header,small{font-size:13px;color:#486460;letter-spacing:.05em}h1{font-size:clamp(27px,5vw,46px);margin:.5em 0}h2{font-size:22px;margin:0}nav{justify-content:start;margin-bottom:20px}button,input,select{font:inherit;padding:9px 13px;border:1px solid #c6d3ce;border-radius:9px;background:white;color:inherit;max-width:100%}button{cursor:pointer}button:hover{border-color:#008976}button[aria-pressed=true],.primary{background:#104d48;color:white}button:disabled{opacity:.55;cursor:default}section{background:white;border-radius:20px;padding:clamp(18px,4vw,40px);box-shadow:0 8px 32px #183a3410}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:24px 0}.stats div{background:#e7f4ef;padding:12px;border-radius:12px}b{display:block;font-size:clamp(18px,3vw,29px)}.line{padding:16px 0;border-top:1px solid #dce5df}input[type=number]{width:90px}progress{width:100%;accent-color:#147968}output{display:block;color:#006e62;margin-top:16px}footer{margin-top:22px;color:#486460;font-size:14px}
+</style>
+<main><header>郭兆轩　/　PRODUCT & ANALYTICS <span>课程作品集　·　模拟数据</span></header>
+<h1>从数据到业务决策</h1>
+<nav><button aria-pressed="true">01 银行消费分析</button><button aria-pressed="false">02 ShiftMate</button><button aria-pressed="false">03 食品库存</button></nav>
+<section>
+<div class="row"><h2>营销建议复核</h2><select id="group" aria-label="客群"><option>近期活跃</option><option>高消费沉默</option></select></div>
+<p>近 90 天消费概况 · 每组 3 位模拟客户</p><div class="stats" id="rfm"></div>
+<div id="offer"></div><progress id="score" max="100"></progress>
+<p><small>倾向分为预设示例，仅供排序。请核对依据后选择处理方式。</small></p>
+<div class="row"><select id="decision" aria-label="复核选择"><option value="">请选择复核意见</option><option>通过建议</option><option>退回 · 数据不足</option><option>退回 · 优惠不匹配</option></select><button class="primary" id="review" disabled>记录复核</button></div>
+<output id="note"></output></section>
+<section hidden><h2>筛选可兼顾课表的兼职</h2><p>周二 10:00–12:00 有课 · 时薪单位 RM</p>
+<div class="row"><label>最低时薪 <input id="rate" type="number" min="0" value="12"></label><label><input id="fits" type="checkbox" checked> 避开上课时间</label><button id="reset">重置条件</button></div>
+<output id="count"></output><div id="list"></div></section>
+<section hidden><h2>食品援助 · 申请与补货</h2><div id="summary" class="stats"></div>
+<div id="stock"></div><p>模拟领取申请 · 余量低于 5 件时提示补货</p>
+<div class="row"><select id="item" aria-label="食品"></select><label>数量 <input id="qty" type="number" min="1" value="1"></label><button class="primary" id="claim">确认领取</button></div><output id="msg"></output></section>
+<footer id="role"></footer><small>离线演示 · 操作仅在当前页面有效，刷新可重置，无真实投递或营销发送。</small></main>
+<script>
+const el=id=>document.getElementById(id)
+const tabs=[...document.querySelectorAll('nav button')]
+function openCase(i){
+ tabs.forEach((t,j)=>t.setAttribute('aria-pressed',i===j))
+ document.querySelectorAll('section').forEach((s,j)=>s.hidden=i!==j)
+ el('role').textContent=['毕业设计 · UI/UX 负责人｜客群细分、倾向解释与人工审批设计','团队项目 · 组长｜Figma、部分 XML 布局、整合协调与复测','个人项目 · PHP / MySQL｜申请校验、库存扣减与查询报表'][i]
+}
+tabs.forEach((t,i)=>t.onclick=()=>openCase(i))
+openCase(0)
+function stats(id,values){
+ el(id).innerHTML=values.map(([label,n])=>'<div><small>'+label+'</small><b>'+n+'</b></div>').join('')
+}
+const cohorts=[
+ {rows:[[2,17,410],[4,12,320],[6,16,350]],score:82,offer:'日常支付券 · 近期交易频繁，先核实同类优惠是否已领取。'},
+ {rows:[[42,4,980],[60,3,850],[51,5,1230]],score:46,offer:'回访优惠 · 历史金额较高，但近期缺少交易，建议先核实活跃状态。'}
+]
+const reviews={},group=el('group'),decision=el('decision')
+function segment(){
+ const i=group.selectedIndex,c=cohorts[i]
+ stats('rfm',['距上次消费','人均笔数','人均金额'].map((l,k)=>[l,c.rows.reduce((s,r)=>s+r[k],0)/c.rows.length+[' 天',' 笔',' RM'][k]]))
+ el('offer').textContent='倾向分 '+c.score+'/100　'+c.offer
+ el('score').value=c.score
+ decision.value=''
+ el('review').disabled=true
+ el('note').textContent=reviews[i]||'待人工复核'
+}
+group.onchange=segment
+decision.onchange=()=>el('review').disabled=!decision.value
+el('review').onclick=()=>{if(decision.value){reviews[group.selectedIndex]='已记录 · '+decision.value;segment()}}
+segment()
+const jobs=[['图书馆助理',8,10,12],['活动接待',11,14,20],['咖啡店员',12,16,16],['书店理货',16,19,10]]
+const applied=new Set()
+function search(){
+ const box=el('list')
+ box.innerHTML=''
+ let n=0
+ jobs.forEach(([name,start,end,pay],i)=>{
+  const conflict=start<12&&end>10
+  if(pay<Number(el('rate').value)||(el('fits').checked&&conflict))return
+  n++
+  const row=document.createElement('div'),btn=document.createElement('button')
+  row.className='row line'
+  row.textContent=name+' · '+start+':00–'+end+':00 · RM '+pay+'/h'
+  btn.disabled=applied.has(i)||conflict
+  btn.textContent=conflict?'课表冲突':applied.has(i)?'已申请':'模拟申请'
+  btn.onclick=()=>{applied.add(i);search()}
+  row.append(btn);box.append(row)
+ })
+ el('count').textContent=n?'匹配 '+n+' 个班次':'没有匹配班次，试试降低时薪要求。'
+}
+el('reset').onclick=()=>{el('rate').value=12;el('fits').checked=true;search()}
+el('rate').oninput=el('fits').onchange=search
+search()
+const names=['燕麦','豆奶','面包','大米'],units=[5,4,1,0]
+el('item').innerHTML=names.map(n=>'<option>'+n+'</option>').join('')
+function stock(){
+ stats('summary',[['总件数',units.reduce((a,b)=>a+b)],['低库存种类',units.filter(x=>x>0&&x<5).length],['缺货种类',units.filter(x=>!x).length]])
+ el('stock').innerHTML=units.map((x,i)=>'<div class="row line">'+names[i]+'<strong>'+x+' 件 · '+(!x?'缺货':x<5?'需补货':'正常')+'</strong></div>').join('')
+}
+el('claim').onclick=()=>{
+ const i=el('item').selectedIndex,q=Number(el('qty').value)
+ let msg
+ if(!Number.isInteger(q)||q<1)msg='请输入正整数。'
+ else if(!units[i])msg='已缺货，请选择其他食品。'
+ else if(q>units[i])msg='库存不足，最多可领 '+units[i]+' 件。'
+ else{units[i]-=q;stock();msg=names[i]+' 已扣减 '+q+' 件，剩余 '+units[i]+' 件。'}
+ el('msg').textContent=msg
+}
+stock()
+</script></html>
